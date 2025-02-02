@@ -1,4 +1,4 @@
-class Node1 {
+class Node1s{
   value: number
   left: Node1 | null
   right: Node1 | null
@@ -10,7 +10,7 @@ class Node1 {
   }
 }
 
-class BinaryTree {
+class BinaryTrees {
   root: Node1 | null
 
   constructor() {
@@ -30,7 +30,7 @@ class BinaryTree {
   }
 }
 
-const tree = new BinaryTree()
+const trees = new BinaryTree()
 tree.root = new Node1(1)
 tree.root.right = new Node1(3)
 tree.root.left = new Node1(2)
