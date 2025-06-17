@@ -38,7 +38,19 @@ export class Room {
 }
 
 
-    useItem() {
+    useItem(itemName: string) {
+      const targetItem = this.items.find((item) => item.name === itemName);
+
+      if (!targetItem) {
+    console.log(`It seems that the item are not here: ${itemName}`);
+    return;
+  }
+  console.log(`You use this item: ${targetItem.name}`);
+  if (targetItem.name === 'Key') {
+    this.isLocked = false;
+    console.log(`¡You unlocked the room using the ${targetItem.name}!`);
+  }
+
 
     }
 
@@ -53,10 +65,11 @@ export class Room {
     unlockDoor() {
 
     }
+  }
 
 
 
-}
+  
 
 
 
