@@ -54,17 +54,76 @@ export class Room {
 
     }
 
-    addItems() {
+    addItems(newItems: Item[]): void {
+    for (const item of newItems) {
+      this.items.push(item); 
+    }
+  }
+
+    removeItems(itemsNames: string[]) {
+      this.items = this.items.filter(item => !itemsNames.includes(item.name))
 
     }
 
-    removeItems() {
+    unlockDoor(): void {
+      if (this.isLocked) {
+        this.isLocked = false;
+        console.log("This door is unlocked") 
+      } else {
+        console.log("Door is already unlocked ")
+      }
 
+      
+ 
     }
+    lockDoor(): void {
+  if (!this.isLocked) {
+    this.isLocked = true;
+    console.log("The door is now locked.");
+  } else {
+    console.log("The door is already locked.");
+  }
+}
+describeRoom(): void {
+  console.log(`Room: ${this.name}`);
+  console.log(`Description: ${this.description}`);
+  console.log(`Items: ${this.items.map(item => item.name).join(", ") || 'None'}`);
+  console.log(`Locked: ${this.isLocked ? 'Yes' : 'No'}`);
+  console.log(`Adjacent rooms: ${this.adjacentRooms.map(room => room.name).join(", ") || 'None'}`);
+}
+allPuzzlesSolved(): boolean {
+  return this.puzzles.every(puzzle => puzzle.isSolved);
+}
+getItemByName(name: string): Item | undefined {
+  return this.items.find(item => item.name === name);
+}
+solvePuzzle(puzzleName: string): void {
+  const puzzle = this.puzzles.find(p => p.name === puzzleName);
+  if (!puzzle) {
+    console.log(`No puzzle found with the name: ${puzzleName}`);
+    return;
+  }
 
-    unlockDoor() {
+  if (puzzle.isSolved) {
+    console.log(`Puzzle "${puzzle.name}" is already solved.`);
+    return;
+  }
 
-    }
+  puzzle.isSolved = true;
+  console.log(`You solved the puzzle: ${puzzle.name}`);
+}
+conditionalUnlock(): void {
+  if (this.allPuzzlesSolved()) {
+    this.unlockDoor();
+  } else {
+    console.log("You can't unlock the door yet. Solve all puzzles first.");
+  }
+}
+
+
+
+
+
   }
 
 
