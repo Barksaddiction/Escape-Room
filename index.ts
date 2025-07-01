@@ -1,45 +1,54 @@
-import { Room } from './models/Room'
-import { Item } from './models/Item'
-import { Player } from './models/Player'
+
+import { Player } from './models/Player';
+import { rooms } from './data/RoomData';
+
+import { lookCommand } from './commands/LookCommand';
+import { moveCommand } from './commands/MoveCommand';
+import { takeCommand } from './commands/TakeCommand';
+import { dropCommand } from './commands/DropCommand';
+import { inventoryCommand } from './commands/InventoryCommand';
+import { useCommand } from './commands/UseCommand';
 
 
-// Creamos algunos items
-const note = new Item('Note', 'An old piece of paper with strange symbols.', 'readable')
-const key = new Item('Key', 'A rusty key that might open something.', 'tool')
+const player = new Player('Player1', rooms.entrance);
 
-// Creamos una habitación
-const library = new Room(
-  'Library',
-  'A dusty old room full of books.',
-  [],          // puzzles
-  [note],      // items
-  true,        // isLocked
-  []           // adjacentRooms
-)
 
-// Creamos un jugador
-const player = new Player('Alex', library)
+console.log('\n📍 Look (inicio)');
+lookCommand(player);
 
-// Mostramos la habitación actual
-console.log(`🔍 Current Room: ${player.currentRoom.name}`)
+console.log('\n➡️  Move to Library');
+moveCommand(player, ['Library']);
 
-// El jugador recoge la nota
-player.pickItem('Note')
+console.log('\n👀 Look after move');
+lookCommand(player);
 
-// El jugador intenta usar la nota (no desbloquea nada, pero se prueba la lógica)
-player.useItem('Note')
+console.log('\n👜 Take "book"');
+takeCommand(player, ['book']);
 
-// Agregamos la llave a la habitación
-library.addItems([key])
+console.log('\n🎒 Inventory');
+inventoryCommand(player);
 
-// El jugador recoge la llave
-player.pickItem('Key')
+console.log('\n🛠 Use "book"');
+useCommand(player, ['book']);
 
-// El jugador usa la llave (debería desbloquear la habitación)
-player.useItem('Key')
+console.log('\n📤 Drop "book"');
+dropCommand(player, ['book']);
 
-// Mostramos el estado final de la habitación
-console.log(`🔓 Room Locked? ${library.isLocked ? 'Yes' : 'No'}`)
+console.log('\n🎒 Inventory después de drop');
+inventoryCommand(player);
+
+console.log('\n📍 Look final');
+lookCommand(player);
+
+
+ 
+
+
+
+  
+   
+
+
 
 
 

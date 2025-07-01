@@ -1,29 +1,35 @@
-import { Item } from './Item'
+import { Item } from './Item';
 
 export class Inventory {
-  private items: Item[] = []
+  private items: Item[];
 
-  add(item: Item): void {
-    this.items.push(item)
-    console.log(`${item.name} added to inventory.`)
+  constructor() {
+    this.items = [];
   }
 
-  use(itemName: string): Item | undefined {
-    const index = this.items.findIndex(i => i.name === itemName)
-    if (index !== -1) {
-      const [item] = this.items.splice(index, 1)
-      console.log(`${item.name} used from inventory.`)
-      return item
-    }
-    return undefined
+  addItem(item: Item): void {
+    this.items.push(item);
   }
 
-  list(): void {
-    if (this.items.length === 0) {
-      console.log("Inventory is empty.")
-    } else {
-      console.log("Inventory items:")
-      this.items.forEach(item => console.log(`- ${item.name}`))
-    }
+  removeItem(itemName: string): Item | null {
+    const index = this.items.findIndex(i => i.name.toLowerCase() === itemName.toLowerCase());
+    if (index === -1) return null;
+    return this.items.splice(index, 1)[0];
+  }
+
+  getItem(itemName: string): Item | null {
+    return this.items.find(i => i.name.toLowerCase() === itemName.toLowerCase()) || null;
+  }
+
+  listItems(): string[] {
+    return this.items.map(i => i.name);
+  }
+
+  // ✅ Nuevo: requerido por Player.ts
+  use(itemName: string): Item | null {
+    // Si solo se quiere "usar" sin remover, podés retornar directamente el item
+    return this.getItem(itemName);
   }
 }
+
+
