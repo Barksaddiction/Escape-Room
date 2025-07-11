@@ -1,20 +1,34 @@
 import { Room } from '../models/Room';
-
-import { puzzles } from './PuzzleData';
+import { riddlePuzzle } from './PuzzleData';
 import { note, key } from './ItemData';
-import { riddlePuzzle } from './PuzzleData'; 
 
 // Rooms
-export const entrance = new Room('Entrance', 'The main entrance of the escape room.', [], [], false, []);
-export const libraryRoom = new Room(
-  "Library",
-  "A dusty room with old books.",
-  [riddlePuzzle], // Aquí sí tiene puzzle
-  [note, key],
-  true,
+export const entrance = new Room(
+  'Entrance',
+  'The main entrance of the escape room.',
+  [],
+  [],
+  false,
   []
 );
-export const storage = new Room('Storage', 'A small storage room. There’s a key here.', [], [key], false, []);
+
+export const libraryRoom = new Room(
+  'Library',
+  'A dusty room with old books.',
+  [riddlePuzzle], // 🧩 Puzzle que desbloquea la siguiente habitación
+  [note],
+  false,
+  []
+);
+
+export const storage = new Room(
+  'Storage',
+  'A small storage room. There’s a key here.',
+  [],
+  [key],
+  true, // 🔒 Locked initially, se desbloquea al resolver el puzzle en Library
+  []
+);
 
 // Set adjacent rooms
 entrance.adjacentRooms = [libraryRoom];
@@ -27,3 +41,4 @@ export const rooms = {
   libraryRoom,
   storage
 };
+

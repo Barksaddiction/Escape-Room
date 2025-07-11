@@ -9,7 +9,7 @@ export function useCommand(player: Player, args: string[]): void {
     return;
   }
 
-  // Acción simple: desbloquear habitaciones si item es una llave
+
   const lockedRoom = player.currentRoom.adjacentRooms.find(r => r.isLocked);
 
   if (item.name.toLowerCase().includes('key') && lockedRoom) {
