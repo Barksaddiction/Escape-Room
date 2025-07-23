@@ -1,13 +1,20 @@
-export class Item {
-  name: string;
-  description: string;
-  type: string;
-
-  constructor(name: string, description: string, type: string) {
-    this.name = name;
-    this.description = description;
-    this.type = type;
-  }
+export enum ItemType {
+    KEY = "KEY",
+    TOOL = "TOOL",
+    CONSUMABLE = "CONSUMABLE",
+    DOCUMENT = "DOCUMENT",
+    CLUE = "CLUE"
 }
 
+export class Item {
+    constructor(
+        public name: string,
+        public description: string,
+        public type: ItemType = ItemType.TOOL,
+        public usable: boolean = true
+    ) {}
 
+    use(): void {
+        console.log(`Using item: ${this.name}`);
+    }
+} 

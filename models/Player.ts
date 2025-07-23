@@ -85,7 +85,7 @@ export class Player {
       return false;
     }
 
-    if (puzzle.isSolved) {
+    if (puzzle.solved) {
       console.log(`✅ Puzzle "${puzzleName}" is already solved`);
       return true;
     }

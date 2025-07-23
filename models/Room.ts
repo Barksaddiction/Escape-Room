@@ -1,3 +1,4 @@
+
 import { Puzzle } from './Puzzle';
 import { Item } from './Item';
 
@@ -9,7 +10,14 @@ export class Room {
   isLocked: boolean;
   adjacentRooms: Room[];
 
-  constructor(name: string, description: string, puzzles: Puzzle[], items: Item[], isLocked: boolean, adjacentRooms: Room[]) {
+  constructor(
+    name: string,
+    description: string,
+    puzzles: Puzzle[] = [],
+    items: Item[] = [],
+    isLocked: boolean = false,
+    adjacentRooms: Room[] = []
+  ) {
     this.name = name;
     this.description = description;
     this.puzzles = puzzles;
@@ -54,19 +62,18 @@ export class Room {
       console.log("Door is already unlocked");
     }
   }
+
   getRoomInfo(): string {
-  return `
+    return `
 Room: ${this.name}
 Description: ${this.description}
 Items: ${this.items.map(item => item.name).join(', ') || "None"}
 Locked: ${this.isLocked ? "Yes" : "No"}
 Adjacent rooms: ${this.adjacentRooms.map(r => r.name).join(', ') || "None"}
 Puzzles: ${this.puzzles.length}
-  `.trim();
-}
-
-}
-
+    `.trim();
+  }
+}  
 
 
 

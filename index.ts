@@ -1,171 +1,189 @@
 import readline from 'readline';
 import { Player } from './models/Player';
-import { rooms } from './data/RoomData';
+import { Room } from './models/Room';
 import { GameLogger } from './utils/GameLogger';
-import { ObjectiveSystem } from './models/ObjectiveSystem';
-import { GameTimer } from './utils/GameTimer';
-import { AchievementSystem } from './models/AchievementSystem';
-import { SimpleDialogSystem } from './models/SimpleDialogSystem';
-import { statusCommand } from './commands/StatusCommand';
-import { Item } from './models/Item'; // Asegúrate de tener este archivo
+import { EnhancedTimer } from './utils/EnhancedTimer';
+import { PuzzleSystem } from './models/PuzzleSystem';
+import { EscapeSystem } from './models/EscapeSystem';
+import {}
 
-// Configuración inicial
+// Initialize game systems
 const logger = GameLogger.getInstance();
-const player = new Player("Adventurer", rooms.entrance);
-const objectiveSystem = new ObjectiveSystem();
-const gameTimer = new GameTimer();
-const achievementSystem = new AchievementSystem();
-const dialogSystem = new SimpleDialogSystem();
+const player = new Player("Adventurer", room.entrance);
+const timer = new EnhancedTimer(60); // 60 minutes to escape
+const puzzleSystem = new PuzzleSystem();
+const escapeSystem = new EscapeSystem("freedom");
+
+// Add all puzzles to the system
+Object.values(Rooms).forEach(room => {
+  room.puzzles.forEach(puzzle => {
+    puzzleSystem.addPuzzle(puzzle);
+  });
+});
 
 logger.success("🔥 ESCAPE ROOM CONSOLE 🔥");
-logger.log("Solve puzzles, find objects, and escape!");
+logger.log("You have 60 minutes to solve all puzzles and escape!");
 logger.log("Type 'help' for available commands");
 
-// Sistema de comandos
+// Command system
 const commands: Record<string, (args?: string[]) => void> = {
-    look: () => {
-        const roomInfo = player.currentRoom.getRoomInfo();
-        logger.log(roomInfo);
-        
-        const unsolvedPuzzles = player.currentRoom.puzzles.filter(p => !p.isSolved);
-        if (unsolvedPuzzles.length > 0) {
-            logger.log("💡 There's an unsolved puzzle in this room!");
-        }
-    },
+  look: () => {
+    logger.log(player.currentRoom.getRoomInfo());
+    
+    const unsolvedPuzzles = puzzleSystem.getUnsolvedPuzzles();
+    if (unsolvedPuzzles.length > 0) {
+      logger.log("💡 Puzzles in this room:");
+      unsolvedPuzzles.forEach(puzzle => {
+        logger.log(`- ${puzzle.name}: ${puzzle.description}`);
+      });
+    }
+  },
 
-    move: (args) => {
-        if (!args || args.length === 0) {
-            logger.error("Specify a direction (e.g. 'move north')");
-            return;
-        }
+  move: (args) => {
+    if (!args || args.length === 0) {
+      logger.error("Specify a room name (e.g. 'move Library')");
+      return;
+    }
 
-        const direction = args[0].toLowerCase();
-        const targetRoom = player.currentRoom.adjacentRooms.find(room => 
-            room.name.toLowerCase() === direction
-        );
+    const roomName = args.join(' ');
+    const result = player.moveToRoom(roomName);
+    
+    if (typeof result === 'string') {
+      logger.error(result);
+      return;
+    }
+    
+    logger.success(`Moved to: ${player.currentRoom.name}`);
+    commands.look?.();
+  },
 
-        if (!targetRoom) {
-            logger.error(`No room in the '${direction}' direction`);
-            const availableRooms = player.currentRoom.adjacentRooms.map(r => r.name);
-            logger.log(`Available rooms: ${availableRooms.join(', ')}`);
-            return;
-        }
+  take: (args) => {
+    if (!args || args.length === 0) {
+      logger.error("Specify an item (e.g. 'take key')");
+      return;
+    }
 
-        player.moveToRoom(targetRoom);
-    },
+    const itemName = args.join(' ');
+    player.pickItem(itemName);
+    logger.success(`You took: ${itemName}`);
+  },
 
-    take: (args) => {
-        if (!args || args.length === 0) {
-            logger.error("Specify an item (e.g. 'take key')");
-            return;
-        }
+  use: (args) => {
+    if (!args || args.length === 0) {
+      logger.error("Specify an item (e.g. 'use key')");
+      return;
+    }
 
-        const itemName = args.join(' ');
-        const roomItems = player.currentRoom.items.map(i => i.name.toLowerCase());
-        
-        if (!roomItems.includes(itemName.toLowerCase())) {
-            logger.error(`'${itemName}' not found in this room`);
-            if (roomItems.length > 0) {
-                logger.log(`Available items: ${player.currentRoom.items.map(i => i.name).join(', ')}`);
-            }
-            return;
-        }
+    const itemName = args.join(' ');
+    if (player.useItem(itemName)) {
+      logger.success(`Used ${itemName} successfully!`);
+    } else {
+      logger.error(`Couldn't use ${itemName} or nothing happened`);
+    }
+  },
 
-        player.pickItem(itemName);
-    },
+  inventory: () => {
+    const items = player.inventory.listItems();
+    logger.log(items.length > 0 
+      ? `Inventory: ${items.join(', ')}` 
+      : "Your inventory is empty");
+  },
 
-    use: (args) => {
-        if (!args || args.length === 0) {
-            logger.error("Specify an item (e.g. 'use key')");
-            return;
-        }
+  solve: async (args) => {
+    if (!args || args.length === 0) {
+      logger.error("Specify a puzzle to solve (e.g. 'solve riddle')");
+      return;
+    }
+    
+    const puzzleName = args.join(' ').toLowerCase();
+    const puzzle = puzzleSystem.getUnsolvedPuzzles().find(p => 
+      p.name.toLowerCase() === puzzleName
+    );
+    
+    if (!puzzle) {
+      logger.error(`No unsolved puzzle named '${puzzleName}' found in this room`);
+      return;
+    }
 
-        const itemName = args.join(' ');
-        const item = player.inventory.getItem(itemName);
-        
-        if (!item) {
-            logger.error(`You don't have '${itemName}' in your inventory`);
-            return;
-        }
+    const answer = await new Promise<string>(resolve => {
+      rl.question(`Solving ${puzzle.name}: ${puzzle.description}\nYour answer: `, resolve);
+    });
 
-        // Lógica para usar el ítem
-        if (item.name.toLowerCase() === 'key') {
-            const lockedRoom = player.currentRoom.adjacentRooms.find(r => r.isLocked);
-            if (lockedRoom) {
-                lockedRoom.unlockDoor();
-                logger.success(`You unlocked the ${lockedRoom.name} room with the key!`);
-            } else {
-                logger.log("You used the key, but there are no locked doors here");
-            }
-        } else {
-            logger.log(`You used ${item.name}, but nothing special happened`);
-        }
-    },
+    if (puzzleSystem.solvePuzzle(puzzle.id, answer)) {
+      logger.success("✅ Correct! Puzzle solved");
+      
+      // Check if all puzzles are solved
+      if (puzzleSystem.allPuzzlesSolved()) {
+        logger.success("🎉 All puzzles solved! You can now attempt to escape");
+        logger.log("Find the exit and use the command 'escape freedom'");
+      }
+    } else {
+      logger.error("❌ Incorrect answer. Try again or ask for a hint");
+    }
+  },
 
-    inventory: () => {
-        const items = player.inventory.listItems();
-        logger.log(items.length > 0 
-            ? `Inventory: ${items.join(', ')}` 
-            : "Your inventory is empty");
-    },
+  hint: (args) => {
+    if (!args || args.length === 0) {
+      logger.error("Specify a puzzle to get a hint (e.g. 'hint riddle')");
+      return;
+    }
+    
+    const puzzleName = args.join(' ').toLowerCase();
+    const puzzle = puzzleSystem.getUnsolvedPuzzles().find(p => 
+      p.name.toLowerCase() === puzzleName
+    );
+    
+    if (!puzzle) {
+      logger.error(`No unsolved puzzle named '${puzzleName}' found`);
+      return;
+    }
+    
+    logger.log(`💡 Hint for ${puzzle.name}: ${puzzle.hint}`);
+  },
 
-    solve: async (args) => {
-        const unsolvedPuzzles = player.currentRoom.puzzles.filter(p => !p.isSolved);
-        if (unsolvedPuzzles.length === 0) {
-            logger.log("No puzzles to solve here");
-            return;
-        }
+  escape: (args) => {
+    if (!args || args.length === 0) {
+      logger.error("Enter the escape code (e.g. 'escape freedom')");
+      return;
+    }
+    
+    const code = args.join(' ');
+    if (escapeSystem.attemptEscape(code)) {
+      const timeUsed = timer.getTimeUsed();
+      logger.success(`🔓 You escaped successfully in ${timeUsed}!`);
+      logger.log("Congratulations! You've won the game.");
+      process.exit(0);
+    } else {
+      logger.error("❌ Incorrect escape code. Keep trying!");
+    }
+  },
 
-        const puzzle = unsolvedPuzzles[0];
-        logger.log(`🧩 Puzzle: ${puzzle.name}`);
-        if (puzzle.hint) {
-            logger.log(`💡 Hint: ${puzzle.hint}`);
-        }
+  status: () => {
+    logger.log(`Player: ${player.name}`);
+    logger.log(`Location: ${player.currentRoom.name}`);
+    
+    // Inventory
+    const items = player.inventory.listItems();
+    logger.log(items.length > 0 
+      ? `Inventory: ${items.join(', ')}` 
+      : "Inventory is empty");
+    
+    // Puzzles
+    const progress = puzzleSystem.getProgress();
+    logger.log(`🧩 Puzzles solved: ${progress.solved}/${progress.total}`);
+    
+    // Time
+    const time = timer.getTimeRemaining();
+    logger.log(`⏱️ Time remaining: ${time.formatted}`);
+  },
 
-        const answer = await new Promise<string>(resolve => {
-            rl.question("Your answer: ", resolve);
-        });
+  time: () => {
+    const time = timer.getTimeRemaining();
+    logger.log(`⏱️ Time remaining: ${time.formatted}`);
+  },
 
-        if (puzzle.attemptSolve(answer.trim().toLowerCase())) {
-            logger.success("✅ Correct! You solved the puzzle");
-            // Recompensa por resolver puzzle
-            const reward = new Item("Golden Key", "A key that seems to open something important", "key");
-            player.currentRoom.addItems([reward]);
-            logger.log(`✨ A ${reward.name} appeared in the room!`);
-            objectiveSystem.completeCurrentObjective();
-        }
-    },
-
-    status: () => {
-        statusCommand(player);
-    },
-
-    objective: () => {
-        logger.log(`📌 Current Objective: ${objectiveSystem.getCurrentObjective()}`);
-    },
-
-    time: () => {
-        gameTimer.update();
-        logger.log(`⏱️ Play Time: ${gameTimer.getFormattedTime()}`);
-    },
-
-    talk: (args) => {
-        if (!args || args.length === 0) {
-            logger.error("Specify a character to talk to");
-            return;
-        }
-        
-        const character = args.join(' ');
-        const response = dialogSystem.startDialog(character);
-        if (response) {
-            logger.log(`${character}: ${response}`);
-        } else {
-            logger.error(`No character named '${character}' found`);
-        }
-    },
-
-    help: () => {
-        logger.log(`
+  help: () => {
+    logger.log(`
 AVAILABLE COMMANDS:
 -------------------
 look - Examine the current room
@@ -173,88 +191,75 @@ move <room> - Move to an adjacent room
 take <item> - Pick up an item
 use <item> - Use an item from your inventory
 inventory - List your items
-solve - Attempt to solve a puzzle
-status - Show player status
-objective - Show current objective
-time - Show play time
-talk <character> - Talk to a character
+solve <puzzle> - Attempt to solve a puzzle
+hint <puzzle> - Get a hint for a puzzle
+escape <code> - Attempt to escape with the code
+status - Show player status and progress
+time - Show remaining time
 help - Show this help
 exit - Exit the game
-        `);
-    },
+    `.trim());
+  },
 
-    // Corrección clave: hacer que exit no requiera argumentos
-    exit: () => {
-        logger.success("Thanks for playing! Goodbye.");
-        rl.close();
-        process.exit(0);
-    }
+  exit: () => {
+    logger.success("Thanks for playing! Goodbye.");
+    rl.close();
+    process.exit(0);
+  }
 };
 
-// Historial de comandos
-const commandHistory: string[] = [];
-const MAX_HISTORY = 10;
-
-function addToHistory(command: string): void {
-    commandHistory.push(command);
-    if (commandHistory.length > MAX_HISTORY) {
-        commandHistory.shift();
-    }
-}
-
-// Configuración de readline
+// Readline setup
 const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    prompt: '> '
+  input: process.stdin,
+  output: process.stdout,
+  prompt: '> '
 });
 
-// Manejar el cierre del programa
+// Handle program closure
 rl.on('close', () => {
-    logger.log("Goodbye!");
-    process.exit(0);
+  logger.log("Goodbye!");
+  process.exit(0);
 });
 
-// Bucle principal del juego
-function gameLoop() {
-    rl.prompt();
-
-    rl.once('line', (input) => {
-        const trimmedInput = input.trim();
-        if (!trimmedInput) {
-            return gameLoop();
-        }
-
-        addToHistory(trimmedInput);
-        const [command, ...args] = trimmedInput.split(' ');
-
-        if (command.toLowerCase() === 'exit') {
-            commands.exit();  // Ahora podemos llamarlo sin argumentos
-            return;
-        }
-
-        const action = commands[command.toLowerCase()];
-        if (!action) {
-            logger.error(`Unknown command: '${command}'. Type 'help' for options.`);
-            return gameLoop();
-        }
-
-        try {
-            if (command.toLowerCase() === 'solve') {
-                (async () => {
-                    await action(args);
-                    gameLoop();
-                })();
-            } else {
-                action(args);
-                gameLoop();
-            }
-        } catch (error) {
-            logger.error(`Error executing command: ${error instanceof Error ? error.message : 'Unknown error'}`);
-            gameLoop();
-        }
-    });
+// Check game state periodically
+function checkGameState() {
+  if (timer.isExpired()) {
+    logger.log("\n⏱️ Time's up! You failed to escape.");
+    process.exit(0);
+  }
+  
+  setTimeout(checkGameState, 1000);
 }
 
-// Iniciar el juego
-gameLoop(); 
+// Main game loop
+function gameLoop() {
+  rl.prompt();
+
+  rl.once('line', (input) => {
+    const [command, ...args] = input.trim().split(' ');
+    if (!command) return gameLoop();
+
+    if (command.toLowerCase() === 'exit') {
+      commands.exit?.();
+      return;
+    }
+
+    const action = commands[command.toLowerCase()];
+    if (!action) {
+      logger.error(`Unknown command: '${command}'. Type 'help' for options.`);
+      return gameLoop();
+    }
+
+    try {
+      action(args);
+      gameLoop();
+    } catch (error) {
+      logger.error(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      gameLoop();
+    }
+  });
+}
+
+// Start game systems
+checkGameState();
+gameLoop();
